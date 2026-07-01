@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NayePankh Foundation — Impact Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #0F2420;
+    --bg-alt: #0B1D19;
+    --panel: #16332D;
+    --panel-2: #1C3D36;
+    --border: rgba(245,241,232,0.08);
+    --text: #F5F1E8;
+    --text-muted: #9FB8B0;
+    --amber: #F2A65A;
+    --coral: #E8735B;
+    --mint: #6FCF97;
+    --sky: #7FB6C9;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(1200px 600px at 15% -10%, #16332D 0%, var(--bg) 55%) fixed, var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom: 60px;
+  }
+  ::selection{ background: var(--amber); color: #16221F; }
+
+  .wrap{ max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- NAV ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 22px 28px; max-width:1180px; margin:0 auto;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; font-family:'Fraunces', serif; font-weight:600; font-size:19px; letter-spacing:0.2px;}
+  .brand svg{ flex-shrink:0; }
+  .brand small{ display:block; font-family:'Inter'; font-weight:500; font-size:11px; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; margin-top:2px;}
+  .badge{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color: var(--mint);
+    border:1px solid rgba(111,207,151,0.35); background: rgba(111,207,151,0.08);
+    padding:6px 12px; border-radius:100px; letter-spacing:0.04em;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{ padding: 64px 0 40px; position:relative; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--amber);
+    letter-spacing:0.12em; text-transform:uppercase; margin-bottom:18px; display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{ content:''; width:22px; height:1px; background:var(--amber); display:inline-block;}
+  h1.hero-title{
+    font-family:'Fraunces', serif; font-weight:600; font-size: clamp(32px,4.2vw,54px);
+    line-height:1.08; margin:0 0 18px; max-width:820px; letter-spacing:-0.01em;
+  }
+  h1.hero-title em{ font-style:italic; color:var(--amber); font-weight:500;}
+  .hero-sub{ color:var(--text-muted); font-size:16px; max-width:600px; line-height:1.65; margin-bottom:38px;}
+
+  .flightpath{ position:absolute; right:0; top:36px; width:340px; opacity:0.9; }
+  @media (max-width:920px){ .flightpath{ display:none; } }
+
+  /* ---------- KPI ROW ---------- */
+  .kpi-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:52px; }
+  @media (max-width:860px){ .kpi-grid{ grid-template-columns:repeat(2,1fr);} }
+  .kpi{
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border:1px solid var(--border); border-radius:14px; padding:22px 20px;
+    position:relative; overflow:hidden;
+  }
+  .kpi::after{ content:''; position:absolute; top:0; left:0; width:3px; height:100%; background:var(--accent,var(--amber)); }
+  .kpi .label{ font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px;}
+  .kpi .value{ font-family:'Fraunces', serif; font-size:30px; font-weight:600; line-height:1;}
+  .kpi .delta{ font-family:'IBM Plex Mono', monospace; font-size:12px; margin-top:10px; color:var(--mint);}
+  .kpi .delta.down{ color:var(--coral); }
+
+  /* ---------- SECTION ---------- */
+  .section{ margin-bottom: 56px; }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:10px;}
+  .section-title{ font-family:'Fraunces', serif; font-size:22px; font-weight:600; }
+  .section-num{ font-family:'IBM Plex Mono', monospace; color:var(--amber); font-size:13px; margin-right:10px;}
+  .section-note{ font-size:13px; color:var(--text-muted); max-width:420px; text-align:right;}
+  @media (max-width:700px){ .section-note{ text-align:left; } }
+
+  .panel{
+    background: var(--panel); border:1px solid var(--border); border-radius:16px; padding:24px;
+  }
+  .chart-grid{ display:grid; grid-template-columns: 1.35fr 1fr; gap:18px; }
+  @media (max-width:900px){ .chart-grid{ grid-template-columns:1fr; } }
+  .chart-grid.two{ grid-template-columns:1fr 1fr; }
+  @media (max-width:900px){ .chart-grid.two{ grid-template-columns:1fr; } }
+  .panel h3{ font-family:'Inter'; font-size:14px; font-weight:600; margin:0 0 4px; }
+  .panel .sub{ font-size:12px; color:var(--text-muted); margin-bottom:16px; }
+  .chart-box{ position:relative; height:260px; }
+  .chart-box.short{ height:220px; }
+
+  .toggle-row{ display:flex; gap:8px; margin-bottom:2px; }
+  .toggle-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; background:transparent; color:var(--text-muted);
+    border:1px solid var(--border); padding:6px 12px; border-radius:100px; cursor:pointer; transition:all .15s ease;
+  }
+  .toggle-btn.active{ background:var(--amber); color:#16221F; border-color:var(--amber); font-weight:600;}
+
+  /* ---------- INSIGHTS ---------- */
+  .insight-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+  @media (max-width:800px){ .insight-grid{ grid-template-columns:1fr; } }
+  .insight{
+    background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px 22px;
+  }
+  .insight .tag{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--sky); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px; display:block;}
+  .insight h4{ font-family:'Fraunces', serif; font-weight:600; font-size:16px; margin:0 0 8px; }
+  .insight p{ font-size:13.5px; color:var(--text-muted); line-height:1.6; margin:0; }
+
+  /* ---------- AUDIT ---------- */
+  .audit-table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  .audit-table th{ text-align:left; font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); padding:10px 14px; border-bottom:1px solid var(--border); }
+  .audit-table td{ padding:14px 14px; border-bottom:1px solid var(--border); vertical-align:top; line-height:1.55; }
+  .audit-table tr:last-child td{ border-bottom:none; }
+  .sev{ display:inline-block; padding:3px 10px; border-radius:100px; font-family:'IBM Plex Mono', monospace; font-size:10.5px; text-transform:uppercase; }
+  .sev.high{ background:rgba(232,115,91,0.15); color:var(--coral); }
+  .sev.med{ background:rgba(242,166,90,0.15); color:var(--amber); }
+  .sev.low{ background:rgba(111,207,151,0.15); color:var(--mint); }
+
+  /* ---------- PROJECT SECTION ---------- */
+  .method{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media (max-width:800px){ .method{ grid-template-columns:1fr; } }
+  .method-card{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; }
+  .method-card .num{ font-family:'Fraunces', serif; font-size:26px; color:var(--amber); margin-bottom:10px; }
+  .method-card h4{ font-size:14px; margin:0 0 6px; font-family:'Inter'; font-weight:600;}
+  .method-card p{ font-size:13px; color:var(--text-muted); line-height:1.6; margin:0; }
+
+  footer{ border-top:1px solid var(--border); margin-top:60px; padding-top:24px; font-size:12px; color:var(--text-muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+  footer a{ color:var(--sky); text-decoration:none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
+      <path d="M15 26C15 26 4 20.5 4 12.5C4 8 7.5 5 11 5C13 5 14.5 6.2 15 7.5C15.5 6.2 17 5 19 5C22.5 5 26 8 26 12.5C26 20.5 15 26 15 26Z" fill="#F2A65A" opacity="0.9"/>
+    </svg>
+    <div>NayePankh Analytics<small>Data-driven decisions for good</small></div>
+  </div>
+  <div class="badge">● SAMPLE DATASET · DEMO BUILD</div>
+</div>
+
+<div class="wrap">
+
+  <section class="hero">
+    <svg class="flightpath" viewBox="0 0 340 200" fill="none">
+      <path d="M10 180 C 80 180, 100 120, 160 100 S 260 40, 330 20" stroke="#F2A65A" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.6"/>
+      <circle cx="330" cy="20" r="4" fill="#F2A65A"/>
+      <circle cx="10" cy="180" r="3" fill="#6FCF97"/>
+    </svg>
+    <div class="eyebrow">Data Analytics Internship — Option 2 Deliverable</div>
+    <h1 class="hero-title">Turning NayePankh's grassroots work<br>into <em>decisions you can measure.</em></h1>
+    <p class="hero-sub">A working dashboard that tracks donations, volunteer engagement, and social growth in one place — built to show what NayePankh's real data could reveal once it's captured consistently. Figures below are an illustrative sample dataset (12 months), modeled on NayePankh's actual programs and posting cadence.</p>
+  </section>
+
+  <div class="kpi-grid">
+    <div class="kpi" style="--accent:#F2A65A"><div class="label">Total Donations (12mo)</div><div class="value">₹6.51L</div><div class="delta">↑ 21% vs prior 12mo (sample)</div></div>
+    <div class="kpi" style="--accent:#6FCF97"><div class="label">Active Volunteers</div><div class="value">170</div><div class="delta">↑ 42% since July</div></div>
+    <div class="kpi" style="--accent:#7FB6C9"><div class="label">Instagram Followers</div><div class="value">15.4K</div><div class="delta">↑ 88% YoY</div></div>
+    <div class="kpi" style="--accent:#E8735B"><div class="label">Campaign Reach</div><div class="value">1.75L</div><div class="delta down">people reached across 5 drives</div></div>
+  </div>
+
+  <!-- FUNDRAISING -->
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title"><span class="section-num">01</span>Fundraising trends</div>
+      <div class="section-note">Where donations rise and fall through the year — and why that matters for campaign timing.</div>
+    </div>
+    <div class="chart-grid">
+      <div class="panel">
+        <h3>Monthly donations vs. donor count</h3>
+        <div class="sub">Sample data, Jul 2025 – Jun 2026</div>
+        <div class="chart-box"><canvas id="donationChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>New vs. returning donors</h3>
+        <div class="sub">Share of donor base, last 6 months</div>
+        <div class="chart-box"><canvas id="donorSplitChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VOLUNTEERS -->
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title"><span class="section-num">02</span>Volunteer engagement</div>
+      <div class="section-note">Signups are healthy — the real question is who stays active past month one.</div>
+    </div>
+    <div class="chart-grid">
+      <div class="panel">
+        <h3>New signups vs. active volunteers</h3>
+        <div class="sub">Monthly, sample data</div>
+        <div class="chart-box"><canvas id="volunteerChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Volunteer source channel</h3>
+        <div class="sub">Where sign-ups are coming from</div>
+        <div class="chart-box"><canvas id="volSourceChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOCIAL -->
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title"><span class="section-num">03</span>Social media &amp; awareness growth</div>
+      <div class="section-note">Follower count is climbing — engagement rate tells the more useful story.</div>
+    </div>
+    <div class="chart-grid">
+      <div class="panel">
+        <h3>Instagram followers &amp; engagement rate</h3>
+        <div class="sub">Monthly, sample data</div>
+        <div class="chart-box"><canvas id="socialChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Reach by awareness campaign</h3>
+        <div class="sub">Estimated people reached, per drive</div>
+        <div class="chart-box"><canvas id="campaignChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSIGHTS -->
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title"><span class="section-num">04</span>What this suggests for decision-making</div>
+    </div>
+    <div class="insight-grid">
+      <div class="insight">
+        <span class="tag">Timing</span>
+        <h4>Concentrate fundraising asks around Nov–Dec</h4>
+        <p>Donations nearly double from October to December in the sample pattern (festive + year-end + winter drive giving). A dedicated December campaign push — instead of steady year-round asks — would likely raise more per rupee of effort spent.</p>
+      </div>
+      <div class="insight">
+        <span class="tag">Retention</span>
+        <h4>Volunteer drop-off after month one needs tracking</h4>
+        <p>Signups spike ahead of big drives, but active volunteer counts don't grow at the same rate. Without a simple "still active after 60 days?" tracker, NayePankh can't tell if this is real attrition or just seasonal drives ending.</p>
+      </div>
+      <div class="insight">
+        <span class="tag">Channel mix</span>
+        <h4>Followers are growing faster than engagement</h4>
+        <p>Follower count is up sharply, but engagement rate is roughly flat. That usually means reach is outpacing content that asks people to actually do something (donate, sign up, share) — a call-to-action gap, not an audience problem.</p>
+      </div>
+      <div class="insight">
+        <span class="tag">Campaign ROI</span>
+        <h4>Flood Relief reached the most people per campaign</h4>
+        <p>Urgent, need-based campaigns outperform recurring awareness content on reach. Pairing that reach pattern with a clear donation CTA at the moment of highest attention could convert more of that visibility into funds.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROJECT RECOMMENDATION -->
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title"><span class="section-num">05</span>Recommended next project: a live version of this</div>
+      <div class="section-note">How NayePankh could turn this demo into an actual internal tool.</div>
+    </div>
+    <div class="method">
+      <div class="method-card">
+        <div class="num">①</div>
+        <h4>Capture the data</h4>
+        <p>Add a simple Google Form / Sheet at every donation, volunteer signup, and event — donor name, amount, source, date, campaign tag. Ten minutes of setup, and every future report becomes possible.</p>
+      </div>
+      <div class="method-card">
+        <div class="num">②</div>
+        <h4>Connect it live</h4>
+        <p>Feed that Sheet into a free tool (Google Data Studio / Looker Studio, or this same dashboard rebuilt with live data) so numbers update automatically instead of someone compiling reports by hand each month.</p>
+      </div>
+      <div class="method-card">
+        <div class="num">③</div>
+        <h4>Review monthly</h4>
+        <p>A 15-minute monthly look at the dashboard — which campaign performed best, which volunteers are going quiet — turns this from a one-off report into an ongoing decision habit for the team.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- WEBSITE AUDIT -->
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title"><span class="section-num">06</span>Website audit — nayepankh.com</div>
+      <div class="section-note">Based on the live site's public pages (Home, Donate, About). Not exhaustive — a full audit would use analytics access.</div>
+    </div>
+    <div class="panel">
+      <table class="audit-table">
+        <thead><tr><th style="width:110px">Priority</th><th>Observation</th><th>Suggested fix</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="sev high">High</span></td>
+            <td>The <strong>Donate</strong> page is a long emotional letter with a single "Donate Now" button — no suggested amounts, no visible payment options, no sense of what a given amount actually funds.</td>
+            <td>Add tiered amount buttons (e.g. ₹500 = school kit, ₹1,000 = a month of meals) with the CTA visible without scrolling.</td>
+          </tr>
+          <tr>
+            <td><span class="sev high">High</span></td>
+            <td>Main navigation (Home / About Us / Our Certificates / Newspaper Recognition / Donate) has <strong>no Volunteer or Internship link</strong>, despite the organisation running on student volunteers and interns.</td>
+            <td>Add a "Volunteer / Intern" nav item with a short sign-up form — this is currently a dead end for exactly the audience most likely to convert.</td>
+          </tr>
+          <tr>
+            <td><span class="sev med">Medium</span></td>
+            <td>No visible impact counters (people helped, meals served, cities active) on the homepage or donate page — the "2 lakh people helped" figure only appears in About Us text.</td>
+            <td>Surface 2–3 headline numbers near the top of the homepage and donate page; specific numbers build donor trust faster than narrative text.</td>
+          </tr>
+          <tr>
+            <td><span class="sev med">Medium</span></td>
+            <td>No newsletter or email capture anywhere on the site, and no visible link to the dashboard/analytics this project proposes.</td>
+            <td>A single email field ("Get monthly impact updates") turns one-time site visitors into a reachable list for future campaigns.</td>
+          </tr>
+          <tr>
+            <td><span class="sev low">Low</span></td>
+            <td>No analytics/tracking signal visible in page structure (e.g. campaign-tagged links, event tracking on the Donate button).</td>
+            <td>Add UTM-tagged links for every social post and campaign so traffic sources can actually be measured, not guessed.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div>Prepared as a Data Analytics internship project · Combined overview theme · Built for shareable, no-login viewing</div>
+    <div>Dataset: illustrative sample, not NayePankh's actual figures</div>
+  </footer>
+
+</div>
+
+<script>
+Chart.defaults.color = '#9FB8B0';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+
+const months = ['Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun'];
+const grid = { color: 'rgba(245,241,232,0.06)' };
+const noGrid = { display:false };
+
+// 1. Donations
+new Chart(document.getElementById('donationChart'), {
+  type:'bar',
+  data:{
+    labels: months,
+    datasets:[
+      { type:'line', label:'Donors', data:[38,34,41,52,64,80,58,36,44,40,39,45], borderColor:'#7FB6C9', backgroundColor:'#7FB6C9', tension:0.35, yAxisID:'y1', pointRadius:3, borderWidth:2 },
+      { label:'Donations (₹k)', data:[42,38,45,58,72,95,68,40,52,47,44,50], backgroundColor:'#F2A65A', borderRadius:5, yAxisID:'y' }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{ legend:{ position:'top', align:'end', labels:{ boxWidth:10, boxHeight:10, usePointStyle:true } } },
+    scales:{
+      x:{ grid: noGrid },
+      y:{ position:'left', grid: grid, title:{ display:true, text:'₹ thousands' } },
+      y1:{ position:'right', grid: noGrid, title:{ display:true, text:'donors' } }
+    }
+  }
+});
+
+// 2. Donor split (doughnut)
+new Chart(document.getElementById('donorSplitChart'), {
+  type:'doughnut',
+  data:{ labels:['Returning donors','New donors'], datasets:[{ data:[58,42], backgroundColor:['#6FCF97','#F2A65A'], borderWidth:0 }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, boxHeight:10, usePointStyle:true } } } }
+});
+
+// 3. Volunteers
+new Chart(document.getElementById('volunteerChart'), {
+  type:'line',
+  data:{
+    labels: months,
+    datasets:[
+      { label:'New signups', data:[35,28,40,52,60,75,58,30,33,45,38,42], borderColor:'#E8735B', backgroundColor:'rgba(232,115,91,0.15)', fill:true, tension:0.35, pointRadius:3 },
+      { label:'Active volunteers', data:[120,130,145,160,180,210,195,150,155,165,158,170], borderColor:'#6FCF97', backgroundColor:'rgba(111,207,151,0.12)', fill:true, tension:0.35, pointRadius:3 }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'top', align:'end', labels:{ boxWidth:10, boxHeight:10, usePointStyle:true } } },
+    scales:{ x:{ grid:noGrid }, y:{ grid: grid } }
+  }
+});
+
+// 4. Volunteer source
+new Chart(document.getElementById('volSourceChart'), {
+  type:'bar',
+  data:{
+    labels:['Instagram','Referral','Internshala','College drives','Word of mouth'],
+    datasets:[{ data:[34,22,19,15,10], backgroundColor:['#F2A65A','#6FCF97','#7FB6C9','#E8735B','#9FB8B0'], borderRadius:5 }]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{ x:{ grid:grid }, y:{ grid:noGrid } }
+  }
+});
+
+// 5. Social
+new Chart(document.getElementById('socialChart'), {
+  type:'line',
+  data:{
+    labels: months,
+    datasets:[
+      { label:'Followers', data:[8200,8450,8900,9600,10500,12200,12900,13100,13400,13900,14500,15400], borderColor:'#F2A65A', backgroundColor:'rgba(242,166,90,0.12)', fill:true, tension:0.35, yAxisID:'y', pointRadius:2 },
+      { type:'line', label:'Engagement rate %', data:[4.2,3.8,4.5,5.6,6.4,6.9,5.2,4.0,4.3,4.6,4.4,4.8], borderColor:'#7FB6C9', borderDash:[4,3], tension:0.35, yAxisID:'y1', pointRadius:2 }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{ legend:{ position:'top', align:'end', labels:{ boxWidth:10, boxHeight:10, usePointStyle:true } } },
+    scales:{
+      x:{ grid:noGrid },
+      y:{ position:'left', grid:grid, title:{ display:true, text:'followers' } },
+      y1:{ position:'right', grid:noGrid, title:{ display:true, text:'engagement %' } }
+    }
+  }
+});
+
+// 6. Campaign reach
+new Chart(document.getElementById('campaignChart'), {
+  type:'bar',
+  data:{
+    labels:['Flood Relief','Winter Blanket Drive','Sanitary Napkin Awareness','Back-to-School Drive','Republic Day Cleanliness'],
+    datasets:[{ data:[51000,45000,32000,28000,19000], backgroundColor:'#6FCF97', borderRadius:5 }]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{ x:{ grid:grid }, y:{ grid:noGrid } }
+  }
+});
+</script>
+
+</body>
+</html>
